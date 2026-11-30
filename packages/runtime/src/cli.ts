@@ -11,10 +11,7 @@ import { parseArgs } from 'node:util';
 import { loadConfig } from './config.js';
 import { hashDirectory, registeredAppsDir } from './registry.js';
 import { runDaemon } from './index.js';
-import { renderQr } from './qr.js';
-
-/** The project's GitHub Pages shell. Override with PIFI_FRONTEND_URL or --frontend. */
-const DEFAULT_FRONTEND = 'https://macc-learn.github.io/PiFi_Runtime';
+import { formatPairCode, pairLink, resolveFrontend } from './pairText.js';
 
 const USAGE = `pifi <command>
 
@@ -184,26 +181,16 @@ async function pair(values: { ttl?: string; frontend?: string; json?: boolean; '
   }
   const ttlSec = values.ttl === undefined ? undefined : Number(values.ttl);
   if (ttlSec !== undefined && !Number.isInteger(ttlSec)) throw new Error('--ttl must be a whole number of seconds');
-  const frontend = (values.frontend || process.env.PIFI_FRONTEND_URL || DEFAULT_FRONTEND).replace(/\/+$/, '');
+  const frontend = resolveFrontend(values.frontend);
 
   const code = (await api('POST', '/pair', ttlSec === undefined ? {} : { ttlSec })) as {
     deviceId: string; secret: string; expiresAt: string; ttlSec: number;
   };
-  // The secret goes in the #fragment: browsers never send fragments to any server,
-  // so not even the static host serving the /pair page sees it.
-  const link = `${frontend}/pair#id=${code.deviceId}&s=${code.secret}`;
-
   if (values.json) {
-    console.log(JSON.stringify({ ...code, link }, null, 2));
+    console.log(JSON.stringify({ ...code, link: pairLink(frontend, code.deviceId, code.secret) }, null, 2));
     return;
   }
-  if (!values['no-qr']) console.log(await renderQr(link));
-  // Make the host impossible to miss, so a wrong or look-alike host stands out.
-  console.log(`Open this on ${new URL(frontend).origin}`);
-  console.log(`Pair link: ${link}`);
-  console.log(`Expires:   ${new Date(code.expiresAt).toLocaleString()} (${Math.round(code.ttlSec / 60)} min)`);
-  console.log('\nAnyone who sees this QR code or link before it expires can pair with this Pi.');
-  console.log('Run `clear` afterwards, and `pifi pair --cancel` if you no longer need it.');
+  console.log(await formatPairCode(code, frontend, { qr: !values['no-qr'] }));
 }
 
 async function devices(sub: string | undefined, target: string | undefined, json: boolean): Promise<void> {

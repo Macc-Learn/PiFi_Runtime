@@ -7,12 +7,14 @@
  */
 import { Daemon } from './daemon.js';
 import type { Config } from './config.js';
+import { startConsole } from './console.js';
 
 export { Daemon, VERSION } from './daemon.js';
 export { loadConfig, type Config } from './config.js';
 export { AppManager } from './appManager.js';
 export { loadRegistry, hashDirectory, ManifestSchema, type Manifest } from './registry.js';
 export { PifiError } from './errors.js';
+export { startConsole } from './console.js';
 
 export async function runDaemon(config: Config): Promise<Daemon> {
   const daemon = new Daemon({ config });
@@ -33,5 +35,11 @@ export async function runDaemon(config: Config): Promise<Daemon> {
   };
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  // Interactive console (type `pair`), only in a real terminal: under systemd there is none.
+  // PIFI_CONSOLE=0 turns it off.
+  if (process.stdin.isTTY && process.env.PIFI_CONSOLE !== '0') {
+    startConsole(daemon, { input: process.stdin, output: process.stdout, terminal: true, onQuit: () => shutdown('quit') });
+  }
   return daemon;
 }

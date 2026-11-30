@@ -2,7 +2,7 @@
  * Pairing codes (Phase 1 revision §3.4).
  *
  * A pairing code is a one-time secret the Pi shows as a QR. Whoever scans it
- * within the TTL proves they had physical/SSH access to the Pi.
+ * within the TTL proves they had access to the Pi's terminal.
  *
  * Rules:
  *  - only one active code; creating a new one replaces the old

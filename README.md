@@ -20,7 +20,7 @@ Your Pi dials out to a small signaling server, and your phone connects to it dir
   `@pifi/client`. Apps gained events and byte streams. The signaling server was hardened.
 
 Not built yet: TURN relay, roles/permissions, an app lock, the files app (it will
-be its own repo), a custom domain, GPIO, Wi-Fi provisioning.
+be its own repo), a custom domain, Wi-Fi provisioning.
 
 Docs: [ARCHITECTURE](docs/ARCHITECTURE.md) (how the code works) ·
 [MANIFEST](docs/MANIFEST.md) · [signaling](docs/signaling.md) ·
