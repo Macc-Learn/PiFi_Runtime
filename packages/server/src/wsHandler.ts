@@ -22,6 +22,7 @@ import { maskIp, shortId, type Logger } from './logger.js';
 import type { PiConnection, PresenceStore } from './presence/PresenceStore.js';
 import { TokenBucket, type IpRateLimiter } from './rateLimit.js';
 import { ipKey } from './ipKey.js';
+import { SlidingCounter } from './stats.js';
 
 interface PiState {
   deviceId: string;
@@ -31,6 +32,8 @@ interface PiState {
   nonceIssuedAt?: number;
   registered: boolean;
   authTimer?: NodeJS.Timeout;
+  /** When this Pi last counted a session (a misbehaving Pi can't inflate the counter). */
+  lastSessionAt?: number;
   /** The stable object stored in presence (compared by identity in setOffline). */
   handle: PiConnection;
 }
@@ -73,6 +76,8 @@ export class SignalingHub {
   private readonly pisPerIp = new Map<string, number>();
   private phoneCount = 0;
   private keepalive?: NodeJS.Timeout;
+  /** Data channels opened in the last 24 h, as reported by registered Pis. */
+  readonly sessions24h: SlidingCounter;
 
   constructor(
     private readonly cfg: ServerConfig,
@@ -80,7 +85,9 @@ export class SignalingHub {
     private readonly limiter: IpRateLimiter,
     private readonly log: Logger,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    this.sessions24h = new SlidingCounter(now);
+  }
 
   // -------------------------------------------------------------------------
   // Lifecycle
@@ -237,6 +244,7 @@ export class SignalingHub {
       const msg = parseSignal(PiFollowupSchema, raw);
       if (!msg) return this.violation(conn, 'invalid pi message'); // includes a second pi.hello or phone-style messages
       if (msg.type === 'pi.auth') return this.onPiAuth(conn, msg.signature);
+      if (msg.type === 'pi.session') return this.onPiSession(conn);
       return this.onPiRelay(conn, msg.peerId, msg.payload);
     }
 
@@ -306,6 +314,16 @@ export class SignalingHub {
     if (previous && previous !== pi.handle) previous.close(SignalCloseCode.REPLACED, 'replaced by a newer connection');
     this.send(conn, { type: 'registered', deviceId: pi.deviceId });
     this.log.info('pi registered', { deviceId: shortId(pi.deviceId), ip: maskIp(conn.ip), replaced: Boolean(previous) });
+  }
+
+  /** Count at most one session per Pi connection every 2 s; ignore the rest silently. */
+  private onPiSession(conn: Conn): void {
+    const pi = conn.pi as PiState;
+    if (!pi.registered) return this.violation(conn, 'pi.session before registration');
+    const t = this.now();
+    if (pi.lastSessionAt !== undefined && t - pi.lastSessionAt < 2000) return;
+    pi.lastSessionAt = t;
+    this.sessions24h.record();
   }
 
   private onPiRelay(conn: Conn, peerId: string, payload: string): void {

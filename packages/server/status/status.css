@@ -1,0 +1,44 @@
+/* Adapted from the status page mockup: same look, system font (no web fonts). */
+:root { --c1: #1f3fd1; --c2: #0b6f8f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #fff;
+  background: linear-gradient(135deg, var(--c1), var(--c2));
+  overflow: hidden;
+}
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+main { position: relative; z-index: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.card {
+  width: min(440px, 100%);
+  background: rgba(8, 12, 30, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 28px;
+  padding: 32px 28px 24px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: 0.5px; }
+.sub { margin: 4px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.88); display: flex; align-items: center; gap: 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #7dffb3; box-shadow: 0 0 10px #7dffb3; animation: pulse 2.4s ease-in-out infinite; }
+.sub.down .dot { background: #ffb3b3; box-shadow: 0 0 10px #ffb3b3; animation: none; }
+@keyframes pulse { 50% { opacity: .35; } }
+.tabs { display: flex; gap: 8px; margin: 24px 0 18px; }
+.tab {
+  font: inherit; font-weight: 600; font-size: 15px; color: #fff; cursor: pointer;
+  background: transparent; border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px; padding: 10px 18px; min-height: 44px;
+}
+.tab[aria-selected="true"] { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.6); }
+.tab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.stat { padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.stat:first-of-type { border-top: 0; padding-top: 4px; }
+.num { font-size: 56px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.label { margin-top: 6px; font-size: 16px; font-weight: 600; }
+.hint { margin-top: 2px; font-size: 13px; color: rgba(255, 255, 255, 0.82); }
+ol { margin: 0; padding-left: 22px; font-size: 16px; line-height: 1.6; }
+ol li { margin-bottom: 8px; }
+code { white-space: nowrap; font-family: ui-monospace, monospace; background: rgba(255, 255, 255, 0.14); padding: 1px 6px; border-radius: 6px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } }

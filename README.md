@@ -146,7 +146,7 @@ make sure that is the host you expect.
 ### Signaling (Phase 2)
 
 ```bash
-PORT=8080 npm run signal-server                                    # terminal 1: signaling server
+PORT=8080 npm run signal-server                                    # terminal 1: signaling server (status page at http://localhost:8080/)
 PIFI_DEV=1 PIFI_SIGNAL_URL=ws://localhost:8080/ws pifi daemon       # terminal 2: daemon dials out
 pifi status                                                         # signaling  online since ...
 DEV_ID=$(pifi identity --json | node -pe 'JSON.parse(require("fs").readFileSync(0)).deviceId')

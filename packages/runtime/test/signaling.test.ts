@@ -288,3 +288,23 @@ test('dev echo answers only with PIFI_DEV=1, and only the echo kind', async () =
   assert.equal(await relayAndListen(false, { kind: 'echo', data: 1 }), undefined, 'production mode drops it');
   assert.equal(await relayAndListen(true, { kind: 'start-app', name: 'echo' }), undefined, 'anything else is dropped even in dev');
 });
+
+test('when a phone session opens, the daemon tells the Signal Server (pi.session, no IDs)', async () => {
+  const { fakeTransports, openSession, pair, TestPhone } = await import('./phone-helpers.js');
+  const srv = await fakeServer();
+  const tr = fakeTransports();
+  const t = await startDaemon({ configOverrides: { signalUrl: srv.url }, transportFactory: tr.factory });
+  try {
+    await waitFor(() => t.daemon.signalingState().state === 'online', 3000);
+    const phone = new TestPhone();
+    await pair(t.daemon, phone);
+    assert.equal(srv.received.filter((m) => m.type === 'pi.session').length, 0, 'pairing alone is not a session');
+    await openSession(t.daemon, phone, tr);
+    await waitFor(() => srv.received.some((m) => m.type === 'pi.session'), 2000, 'pi.session sent');
+    const msg = srv.received.find((m) => m.type === 'pi.session');
+    assert.deepEqual(msg, { v: 1, type: 'pi.session' }, 'carries nothing but the type');
+  } finally {
+    await t.cleanup();
+    await srv.close();
+  }
+});

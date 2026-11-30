@@ -87,6 +87,7 @@ The **first** valid message fixes the connection's role: `pi.hello` → Pi; `que
 | Pi → server | `pi.hello` | `deviceId`, `publicKey` (SPKI DER, base64url) |
 | Pi → server | `pi.auth` | `signature` (P1363, base64url) |
 | Pi → server | `relay` | `peerId`, `payload` |
+| Pi → server | `pi.session` | (none) "a phone's data channel just opened"; feeds the status page counter |
 | phone → server | `query` | `deviceId` |
 | phone → server | `relay` | `deviceId`, `payload` |
 | server → Pi | `challenge` | `nonce` |
@@ -121,6 +122,26 @@ They don't collide with the app-socket codes 4001–4005.
   refused registration for 5 minutes; at most `MAX_PHONES_PER_IP` (20) phone connections.
 - Per connection: 20 messages burst, 5/s sustained. Exceeding any limit closes with 4012.
 - IPs exist only in these in-memory counters and are swept when idle.
+
+## Status page
+
+`GET /` on the Signal Server shows a small public status page (from
+`packages/server/status`, built into `dist/status`; Three.js is bundled at build
+time, so nothing loads from other sites):
+
+- **Pis waiting**: registered Pis connected right now (the presence count).
+- **Peers established**: phone↔Pi data channels opened in the last 24 hours.
+  The server can't see WebRTC itself (it never reads relay contents), so each Pi
+  sends `pi.session` when a phone's channel opens. The message carries no IDs; a
+  connection counts at most one session every 2 s, and only after registering.
+  The count is kept in 1,440 one-minute buckets: no per-event records, no IPs.
+- **Instructions**: how to pair (`pifi daemon`, then type `pair`).
+
+`GET /stats` returns the same numbers as JSON: `{"pisOnline": 2, "sessions24h": 17}`.
+The page is served with a strict Content-Security-Policy (`default-src 'none'`,
+scripts and styles only from the server itself, `frame-ancestors 'none'`),
+`nosniff` and `no-referrer`. These are public, anonymous totals: anyone can see
+how many Pis use this server, but not which.
 
 ## Hardening (Phase 3 Part A)
 

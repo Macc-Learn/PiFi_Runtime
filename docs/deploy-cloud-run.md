@@ -20,7 +20,8 @@ The root `.dockerignore` keeps `node_modules`, `.git`, build output, `keys/`,
 keys must never end up in an image.** Don't build on a Pi that has a
 `PIFI_HOME` inside the repo without that file in place.
 
-The image (`packages/server/Dockerfile`): Node 22 slim, two stages (compile, then
+The image (`packages/server/Dockerfile`): Node 22 slim, two stages (compile the
+server and build the status page with Three.js bundled in, then
 `npm ci --omit=dev` with only the server's production dependencies: `ws`, `zod`
 and the shared protocol), runs as the unprivileged `node` user, and starts with
 `node dist/src/index.js` from `packages/server`.
@@ -46,7 +47,9 @@ gcloud run deploy pifi-signal \
   --set-env-vars=TRUST_PROXY=1
 ```
 
-Point Pis at `wss://<your-service-url>/ws`.
+Point Pis at `wss://<your-service-url>/ws`. Opening `https://<your-service-url>/`
+in a browser shows the status page (Pis online, sessions in the last 24 h,
+pairing instructions); `/stats` has the same numbers as JSON.
 
 | Env var | Default | Meaning |
 |---|---|---|

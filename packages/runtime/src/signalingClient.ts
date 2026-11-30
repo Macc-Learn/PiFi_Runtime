@@ -148,6 +148,14 @@ export class SignalingClient extends EventEmitter {
     this.setState('disabled');
   }
 
+  /**
+   * Tell the server a phone's data channel just opened. Carries nothing (no IDs);
+   * it only feeds the server's public "peers established" counter.
+   */
+  reportSession(): void {
+    if (this.status.state === 'online') this.send({ v: SIGNAL_PROTOCOL_VERSION, type: 'pi.session' });
+  }
+
   /** Send an opaque payload to a phone (via the server). Only possible while online. */
   relay(peerId: string, payload: string): boolean {
     if (this.status.state !== 'online') return false;

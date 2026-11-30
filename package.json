@@ -12,9 +12,9 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc -b && npm run -s build:status -w @pifi/server",
     "typecheck": "tsc -b",
-    "test": "tsc -b && node --test --test-concurrency=1 \"packages/*/dist/test/*.test.js\" && npm run -s test -w @pifi/shell",
+    "test": "npm run -s build && node --test --test-concurrency=1 \"packages/*/dist/test/*.test.js\" && npm run -s test -w @pifi/shell",
     "demo:register": "node scripts/register-echo.mjs",
     "signal-server": "node packages/server/dist/src/index.js",
     "signal-testclient": "node packages/signal-testclient/dist/src/testclient.js",
@@ -24,7 +24,10 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/three": "0.187.0",
     "@types/ws": "^8.5.0",
-    "typescript": "^5.6.0"
+    "three": "0.187.0",
+    "typescript": "^5.6.0",
+    "vite": "8.3.8"
   }
 }

@@ -53,6 +53,8 @@ export interface SessionManagerOptions {
   status: () => Promise<Record<string, unknown>>;
   now?: () => number;
   appRequestTimeoutMs?: number;
+  /** Called each time a phone's data channel opens (the daemon tells the Signal Server, for its counter). */
+  onSessionOpen?: () => void;
 }
 
 export class SessionManager {
@@ -178,6 +180,7 @@ export class SessionManager {
       session.attach(channel);
       this.o.paired.touch(ch.phoneId, this.now());
       this.o.log.info(`session open for phone ${ch.phoneId.slice(0, 8)}…`);
+      this.o.onSessionOpen?.();
     });
 
     const piSig = this.o.identity.sign(signedMessage(SESSION_PI_CONTEXT, utf8(deviceId), utf8(ch.phoneId), ch.np, ch.nc, afp));

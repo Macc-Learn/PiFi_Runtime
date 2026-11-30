@@ -394,12 +394,12 @@ function get(port: number, p: string): Promise<{ status: number; body: string }>
   });
 }
 
-test('HTTP: /healthz is 200 ok, everything else 404, WebSocket only on /ws', async () => {
+test('HTTP: /healthz is 200 ok, unknown paths 404, WebSocket only on /ws', async () => {
   const s = await startServer();
   try {
     assert.deepEqual(await get(s.server.port, '/healthz'), { status: 200, body: 'ok' });
-    assert.equal((await get(s.server.port, '/')).status, 404);
     assert.equal((await get(s.server.port, '/pis')).status, 404, 'no endpoint lists Pis');
+    assert.equal((await get(s.server.port, '/assets/../package.json')).status, 404);
     await assert.rejects(TestWs.connect(`ws://127.0.0.1:${s.server.port}/other`), /404/);
   } finally {
     await s.stop();

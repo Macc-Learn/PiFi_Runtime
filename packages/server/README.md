@@ -9,7 +9,9 @@ PORT=8080 node packages/server/dist/src/index.js
 curl localhost:8080/healthz         # ok
 ```
 
-- WebSocket endpoint: `/ws`. `GET /healthz` → 200 `ok`; everything else → 404.
+- WebSocket endpoint: `/ws`. `GET /` → status page, `GET /stats` → `{pisOnline, sessions24h}`,
+  `GET /healthz` → 200 `ok`; everything else → 404.
+- Status page source: `status/` (built by `npm run build:status`, or the root `npm run build`).
 - Env: `PORT` (8080), `HOST` (0.0.0.0), `MAX_PHONES_PER_IP` (20), `LOG_LEVEL` (info), `TRUST_PROXY` (off).
 - Docker: build from the **repo root**: `docker build -f packages/server/Dockerfile .`
 
@@ -22,6 +24,8 @@ curl localhost:8080/healthz         # ok
 | `src/presence/` | `PresenceStore` interface + `InMemoryPresenceStore` |
 | `src/rateLimit.ts` | token buckets and registration-failure blocking |
 | `src/logger.ts` | JSON logs; `shortId()` / `maskIp()` keep logs free of full IDs and IPs |
+| `src/stats.ts` | 24-hour sliding counter for the status page |
+| `status/` | the status page (HTML, CSS, TypeScript with Three.js) |
 
 Protocol, handshake and close codes: [docs/signaling.md](../../docs/signaling.md).
 Deploying: [docs/deploy-cloud-run.md](../../docs/deploy-cloud-run.md).

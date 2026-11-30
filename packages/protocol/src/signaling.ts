@@ -49,6 +49,11 @@ const payload = b64url;
 export const PiHelloSchema = z.object({ v, type: z.literal('pi.hello'), deviceId, publicKey: b64url.max(400) }).strict();
 export const PiAuthSchema = z.object({ v, type: z.literal('pi.auth'), signature: b64url.length(86) }).strict();
 export const PiRelaySchema = z.object({ v, type: z.literal('relay'), peerId, payload }).strict();
+/**
+ * "A phone's data channel just opened." No IDs, no payload: it only feeds the
+ * server's public "peers established" counter (the server can't see P2P itself).
+ */
+export const PiSessionSchema = z.object({ v, type: z.literal('pi.session') }).strict();
 
 // ---- phone -> server ----
 export const QuerySchema = z.object({ v, type: z.literal('query'), deviceId }).strict();
@@ -67,7 +72,7 @@ export const ToPhoneRelaySchema = PhoneRelaySchema; // same shape: { deviceId, p
 /** Messages that may open a connection (they decide its role). */
 export const FirstMessageSchema = z.union([PiHelloSchema, QuerySchema, PhoneRelaySchema]);
 /** Messages a Pi may send after `pi.hello`. */
-export const PiFollowupSchema = z.union([PiAuthSchema, PiRelaySchema]);
+export const PiFollowupSchema = z.union([PiAuthSchema, PiRelaySchema, PiSessionSchema]);
 /** Messages a phone may send. */
 export const PhoneMessageSchema = z.union([QuerySchema, PhoneRelaySchema]);
 /** What a Pi can receive. */

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>PiFi Signal Server</title>
+    <!-- Everything is served by the Signal Server itself: no fonts, scripts or images from other sites. -->
+    <script type="module" src="./status.ts"></script>
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <main>
+      <section class="card" aria-label="PiFi Signal Server status">
+        <h1>PiFi</h1>
+        <p class="sub" id="health"><span class="dot" aria-hidden="true"></span><span id="health-text">Signal server is online</span></p>
+
+        <div class="tabs" role="tablist" aria-label="Page sections">
+          <button class="tab" role="tab" id="t-status" aria-selected="true" aria-controls="p-status">Status</button>
+          <button class="tab" role="tab" id="t-help" aria-selected="false" aria-controls="p-help" tabindex="-1">Instructions</button>
+        </div>
+
+        <div id="p-status" role="tabpanel" aria-labelledby="t-status">
+          <div class="stat">
+            <div class="num" id="waiting" aria-live="polite">–</div>
+            <div class="label">Pis waiting</div>
+            <div class="hint">Connected right now, ready for a phone</div>
+          </div>
+          <div class="stat">
+            <div class="num" id="peers" aria-live="polite">–</div>
+            <div class="label">Peers established</div>
+            <div class="hint">In the last 24 hours</div>
+          </div>
+        </div>
+
+        <div id="p-help" role="tabpanel" aria-labelledby="t-help" hidden>
+          <ol>
+            <li>Start PiFi on your Pi with <code>pifi daemon</code>. It connects to this server by itself.</li>
+            <li>In that terminal, type <code>pair</code> (or run <code>pifi pair</code> in another one). A QR code appears.</li>
+            <li>Scan the QR code with your phone, check the address shown, and tap <strong>Pair</strong>.</li>
+            <li>Your phone and Pi now talk directly. Nothing passes through this server.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

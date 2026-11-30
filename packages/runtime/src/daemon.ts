@@ -159,6 +159,7 @@ export class Daemon {
       log: this.log,
       status: () => this.deviceStatus(),
       appRequestTimeoutMs: this.appRequestTimeoutMs,
+      onSessionOpen: () => this.signaling?.reportSession(),
     });
     await killStalePids(this.pids, this.log);
     await this.state.load();
