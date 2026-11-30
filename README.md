@@ -19,6 +19,10 @@ Your Pi dials out to a small signaling server, and your phone connects to it dir
   phones, and opens each app's own web page in a sandboxed frame; app pages use
   `@pifi/client`. Apps gained events and byte streams. The signaling server was hardened.
 
+Known limitation: there is no TURN relay yet. On networks that block direct
+connections (some mobile carriers, corporate or school networks) the phone shows
+"Can't reach your Pi from this network." See [docs/shell.md](docs/shell.md#known-limitation-no-relay-turn).
+
 Not built yet: TURN relay, roles/permissions, an app lock, the files app (it will
 be its own repo), a custom domain, Wi-Fi provisioning.
 
@@ -113,7 +117,7 @@ machine (needs Playwright + Chromium).
 
 | Command | What it does |
 |---|---|
-| `pifi daemon [--dev]` | Run the daemon in the foreground |
+| `pifi daemon [--dev]` | Run the daemon in the foreground (type `pair`, `status`, `help` … at its prompt) |
 | `pifi list` / `pifi status` | App table / daemon + RAM summary |
 | `pifi start\|restart <app>` | Start / restart |
 | `pifi stop <app> [--hard]` | Graceful stop (`--hard` = SIGKILL now) |
@@ -136,6 +140,11 @@ On first start the daemon creates `keys/identity.key` + `identity.pub` in
 pifi identity
 pifi pair --frontend https://your-shell-site.example   # or set PIFI_FRONTEND_URL
 ```
+
+Or, in the terminal where `pifi daemon` is running, just type `pair`: the daemon
+has its own console (`pair [seconds]`, `cancel`, `status`, `devices`, `help`,
+`quit`). It is only active when the daemon runs in an interactive terminal (not
+under systemd); `PIFI_CONSOLE=0` turns it off.
 
 `pifi pair` prints a QR code for `<frontend>/pair#id=<deviceId>&s=<secret>`.
 The secret is one-time, lives only in daemon memory, and expires (default 10 min,

@@ -1,7 +1,7 @@
 /** Dashboard for one Pi (Phase 3 §9.2 screen 2). */
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { ConnStatus, ConnectionManager } from '../core/connection.js';
-import type { PiRecord } from '../core/store.js';
+import { piDisplayName, rememberDeviceName, renamePi, retireOldKey, type PiRecord, type ShellStore } from '../core/store.js';
 import { messageFor } from './messages.js';
 
 interface AppItem { name: string; displayName?: string; description?: string; state: string; frontend?: string }
@@ -13,9 +13,11 @@ export function useConn(conn: ConnectionManager): ConnStatus {
   return s;
 }
 
-export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; onForget: () => void }): preact.JSX.Element {
-  const { conn } = props;
+export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; store: ShellStore; onChanged: () => void; onForget: () => void }): preact.JSX.Element {
+  const { conn, store } = props;
   const status = useConn(conn);
+  const [renaming, setRenaming] = useState(false);
+  const [draft, setDraft] = useState('');
   const [apps, setApps] = useState<AppItem[]>([]);
   const [phones, setPhones] = useState<Phone[]>([]);
   const [name, setName] = useState<string>();
@@ -25,7 +27,9 @@ export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; onForg
   const refresh = useCallback(async () => {
     try {
       const [st, a, p] = await Promise.all([conn.request('status'), conn.request('apps.list'), conn.request('phones.list')]);
-      setName((st as { deviceName?: string }).deviceName);
+      const reported = (st as { deviceName?: string }).deviceName;
+      setName(reported);
+      if (reported && reported !== props.pi.deviceName) { await rememberDeviceName(store, props.pi.deviceId, reported); props.onChanged(); }
       setApps(a as AppItem[]);
       setPhones(p as Phone[]);
       setError(undefined);
@@ -35,6 +39,20 @@ export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; onForg
   }, [conn]);
 
   useEffect(() => { if (status.state === 'online') void refresh(); }, [status.state, refresh]);
+
+  // After "Pair again": remove the old key of this phone from the Pi (once online).
+  useEffect(() => {
+    if (status.state !== 'online' || !props.pi.retiredPhoneId) return;
+    void retireOldKey(store, props.pi, (op, payload) => conn.request(op, payload)).then((done) => {
+      if (done) { props.onChanged(); void refresh(); }
+    });
+  }, [status.state, props.pi.retiredPhoneId]);
+
+  const saveName = async (): Promise<void> => {
+    await renamePi(store, props.pi.deviceId, draft);
+    setRenaming(false);
+    props.onChanged();
+  };
 
   const act = async (op: string, payload: Record<string, string>): Promise<void> => {
     setBusy(op + JSON.stringify(payload));
@@ -47,7 +65,19 @@ export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; onForg
   return (
     <main>
       <a href="#/">‹ All Pis</a>
-      <h1>{name ?? `Pi ${props.pi.deviceId.slice(0, 8)}`}</h1>
+      {renaming ? (
+        <div class="card">
+          <label for="pi-name">Name for this Pi (only on this phone; leave blank to use the Pi's own name)</label>
+          <input id="pi-name" type="text" maxLength={40} value={draft} placeholder={name ?? props.pi.deviceName ?? ''} onInput={(e) => setDraft((e.target as HTMLInputElement).value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void saveName(); if (e.key === 'Escape') setRenaming(false); }} />
+          <div class="actions"><button class="primary" onClick={() => void saveName()}>Save</button><button onClick={() => setRenaming(false)}>Cancel</button></div>
+        </div>
+      ) : (
+        <div class="row">
+          <h1>{piDisplayName({ ...props.pi, deviceName: name ?? props.pi.deviceName })}</h1>
+          <button onClick={() => { setDraft(props.pi.nickname ?? ''); setRenaming(true); }}>Rename</button>
+        </div>
+      )}
       <p class={`state-${status.state}`} aria-live="polite">● {label}</p>
       {status.state !== 'online' && status.reason && (
         <div class={`card ${status.state === 'offline' ? 'error' : ''}`}>

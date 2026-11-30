@@ -34,8 +34,21 @@ fragment and **erases it** (`history.replaceState`) before anything else runs.
 
 | store | record |
 |---|---|
-| `pis` | `{deviceId, piSpki, label, keyPair, phoneId, createdAt, lastUsedAt}` |
+| `pis` | `{deviceId, piSpki, label, keyPair, phoneId, createdAt, lastUsedAt, nickname?, deviceName?, retiredPhoneId?}` |
 | `trustedFrontends` | `{deviceId, app, origin}` |
+
+One record and one key pair per Pi, keyed by the Pi's device ID.
+
+**Names.** A Pi is shown by its **nickname** (set when pairing or with *Rename*
+on the dashboard; stored only in this browser, never sent to the Pi), else the
+name the Pi reports (`PIFI_DEVICE_NAME`, default its hostname), else a short ID.
+
+**Pairing again.** Scanning a code for a Pi this browser already knows shows
+*Already paired* with **Open it** and **Pair again**. Pairing again makes a new
+key (keys are never reused) and keeps the nickname unless you change it. The old
+phone ID is remembered as `retiredPhoneId`, and the dashboard revokes it on the
+Pi the first time the new key connects, so the Pi doesn't keep a stale entry.
+A failed re-pair leaves the existing pairing untouched.
 
 `keyPair.privateKey` is a **non-extractable** WebCrypto key: it can sign, but
 neither the page nor anything else can read it out. After the first pairing the
@@ -59,9 +72,18 @@ until the connection is back (nothing is retried automatically).
 | `REJECTED` | pairing code wrong, expired or used |
 | `NOT_GENUINE` | the Pi couldn't prove it holds the key behind the QR's device ID |
 | `NOT_PAIRED` | the Pi doesn't know this phone (revoked) |
-| `UNREACHABLE` | no direct path after 15 s (no TURN in Phase 3) |
+| `UNREACHABLE` | no direct path after 15 s. Shown as "Can't reach your Pi from this network. Try switching to Wi-Fi or mobile data." |
 | `SERVER_UNREACHABLE` | signaling server unreachable |
 | `KEY_MISSING`, `STORAGE_UNAVAILABLE` | browser storage problems |
+
+## Known limitation: no relay (TURN)
+
+PiFi ships without a TURN relay. When phone and Pi can't connect directly
+(some mobile carriers, corporate or school networks, strict routers), the shell
+shows `UNREACHABLE` after 15 seconds. TURN can be added later without breaking
+anything: the Pi already accepts TURN URLs in `PIFI_ICE_SERVERS`. Because the
+shell is public, TURN credentials must never be built into it; a small endpoint
+(probably on the Signal Server) would hand out short-lived ones.
 
 ## Build-time configuration
 

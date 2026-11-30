@@ -1,5 +1,6 @@
 /** Home: the paired Pis (Phase 3 §9.2 screen 4). */
 import { useEffect, useState } from 'preact/hooks';
+import { piDisplayName, type PiRecord } from '../core/store.js';
 
 function iosHint(): boolean {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -11,7 +12,7 @@ function iosHint(): boolean {
   }
 }
 
-export function Home(props: { pis: Array<{ deviceId: string; label: string }> }): preact.JSX.Element {
+export function Home(props: { pis: Array<Pick<PiRecord, 'deviceId' | 'label' | 'nickname' | 'deviceName'>> }): preact.JSX.Element {
   const [hint, setHint] = useState(false);
   useEffect(() => setHint(props.pis.length > 0 && iosHint()), [props.pis.length]);
   return (
@@ -28,7 +29,7 @@ export function Home(props: { pis: Array<{ deviceId: string; label: string }> })
       ) : (
         props.pis.map((p) => (
           <a key={p.deviceId} class="card row" href={`#/pi/${p.deviceId}`}>
-            <span><strong>Pi {p.deviceId.slice(0, 8)}</strong><br /><span class="muted">this phone: {p.label}</span></span>
+            <span><strong>{piDisplayName(p)}</strong><br /><span class="muted">this phone: {p.label}</span></span>
             <span aria-hidden="true">›</span>
           </a>
         ))

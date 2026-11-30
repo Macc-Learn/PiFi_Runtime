@@ -20,6 +20,58 @@ export interface PiRecord {
   phoneId: string;
   createdAt: number;
   lastUsedAt: number;
+  /** What the user calls this Pi. Stored only in this browser; the Pi never sees it. */
+  nickname?: string;
+  /** The name the Pi reports (PIFI_DEVICE_NAME / hostname), remembered for offline display. */
+  deviceName?: string;
+  /**
+   * After "Pair again": the phone ID of the key this record replaced. The Pi still
+   * lists it until it is revoked, which the dashboard does on the first connection.
+   */
+  retiredPhoneId?: string;
+}
+
+/** Nickname, else the name the Pi reported, else a short ID. */
+export function piDisplayName(rec: Pick<PiRecord, 'deviceId' | 'nickname' | 'deviceName'>): string {
+  return rec.nickname?.trim() || rec.deviceName?.trim() || `Pi ${rec.deviceId.slice(0, 8)}`;
+}
+
+/** Set (or, with a blank string, clear) this browser's nickname for a Pi. Returns the updated record. */
+export async function renamePi(store: ShellStore, deviceId: string, nickname: string): Promise<PiRecord | undefined> {
+  const rec = await store.getPi(deviceId);
+  if (!rec) return undefined;
+  const clean = nickname.replace(/\s+/g, ' ').trim().slice(0, 40);
+  const next: PiRecord = { ...rec, nickname: clean || undefined };
+  await store.putPi(next);
+  return next;
+}
+
+/** Remember the Pi's own name (from the `status` op) so it shows while offline too. */
+export async function rememberDeviceName(store: ShellStore, deviceId: string, deviceName: string | undefined): Promise<void> {
+  const rec = await store.getPi(deviceId);
+  if (!rec || !deviceName || rec.deviceName === deviceName) return;
+  await store.putPi({ ...rec, deviceName: deviceName.slice(0, 64) });
+}
+
+/**
+ * Finish a re-pairing: revoke the old phone key on the Pi (it would otherwise stay
+ * listed, and count towards the Pi's limit). Best effort: if it is already gone,
+ * that's fine too. Returns true once the record no longer needs cleaning up.
+ */
+export async function retireOldKey(
+  store: ShellStore,
+  rec: PiRecord,
+  request: (op: string, payload?: unknown) => Promise<unknown>,
+): Promise<boolean> {
+  if (!rec.retiredPhoneId || rec.retiredPhoneId === rec.phoneId) return true;
+  try {
+    await request('phones.revoke', { phoneId: rec.retiredPhoneId });
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'NOT_FOUND') return false; // try again next time
+  }
+  const fresh = (await store.getPi(rec.deviceId)) ?? rec;
+  await store.putPi({ ...fresh, retiredPhoneId: undefined });
+  return true;
 }
 
 export interface TrustedFrontend {

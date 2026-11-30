@@ -87,6 +87,14 @@ sudo -u pifi PIFI_HOME=/var/lib/pifi node /opt/pifi/packages/runtime/dist/src/cl
 ```
 
 `pifi status` shows `signaling  online since …` once the Pi has registered.
+
+To pair a phone with a Pi running as a service, use `pifi pair` (the daemon's
+own `pair` console only exists when it runs in an interactive terminal, e.g.
+`pifi daemon` over SSH, not under systemd):
+
+```bash
+sudo -u pifi PIFI_HOME=/var/lib/pifi node /opt/pifi/packages/runtime/dist/src/cli.js pair
+```
 Leave `PIFI_SIGNAL_URL` out to run without signaling (Phase 1 behaviour).
 Don't set `PIFI_DEV=1` on a real device: it disables app hash checks.
 

@@ -71,7 +71,7 @@ export function App(props: { pairPage: boolean; pairTarget?: { deviceId: string;
   if (!store) return <main><p class="muted">Loading…</p></main>;
 
   if (props.pairPage) {
-    return <PairScreen store={store} target={props.pairTarget} onPaired={(id) => { location.href = `${shellRoot()}#/pi/${id}`; }} />;
+    return <PairScreen store={store} target={props.pairTarget} onPaired={(id) => { conns.get(id)?.stop(); conns.delete(id); location.href = `${shellRoot()}#/pi/${id}`; }} />;
   }
 
   const piRoute = /^#\/pi\/([a-z2-7]{52})$/.exec(hash);
@@ -92,7 +92,7 @@ export function App(props: { pairPage: boolean; pairTarget?: { deviceId: string;
     } catch {
       return <main><div class="card error"><p>{messageFor('KEY_MISSING')}</p><button class="danger" onClick={() => void forget(pi.deviceId)}>Forget this Pi</button></div></main>;
     }
-    return <Dashboard pi={pi} conn={connFor(pi)} onForget={() => void forget(pi.deviceId)} />;
+    return <Dashboard pi={pi} conn={connFor(pi)} store={store} onChanged={() => void store.listPis().then(setPis)} onForget={() => void forget(pi.deviceId)} />;
   }
   return <Home pis={pis} />;
 }

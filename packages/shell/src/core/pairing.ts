@@ -131,9 +131,25 @@ export function consumePairFragment(win: { location: { hash: string; pathname: s
   return parsed;
 }
 
-/** Pair and store the result. The store is touched ONLY on success: a failed check leaves no key behind. */
-export async function pairAndSave(store: import('./store.js').ShellStore, input: PairInput): Promise<PiRecord> {
+/**
+ * Pair and store the result. The store is touched ONLY on success: a failed check
+ * leaves no key behind (and an existing pairing stays as it was).
+ *
+ * Pairing again with a Pi this browser already knows makes a NEW key (keys are never
+ * reused). The nickname carries over unless a new one is given, and the old phone ID
+ * is remembered so the dashboard can revoke it on the Pi (see retireOldKey).
+ */
+export async function pairAndSave(store: import('./store.js').ShellStore, input: PairInput & { nickname?: string }): Promise<PiRecord> {
+  const previous = await store.getPi(input.deviceId);
   const rec = await pairWithPi(input);
-  await store.putPi(rec);
-  return rec;
+  const nickname = input.nickname?.trim() || previous?.nickname;
+  const retired = previous && previous.phoneId !== rec.phoneId ? (previous.retiredPhoneId ?? previous.phoneId) : undefined;
+  const saved: PiRecord = {
+    ...rec,
+    ...(nickname ? { nickname: nickname.slice(0, 40) } : {}),
+    ...(previous?.deviceName ? { deviceName: previous.deviceName } : {}),
+    ...(retired ? { retiredPhoneId: retired } : {}),
+  };
+  await store.putPi(saved);
+  return saved;
 }

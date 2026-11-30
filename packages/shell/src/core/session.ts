@@ -42,7 +42,7 @@ function waitForGathering(pc: RTCPeerConnection, timeoutMs: number): Promise<voi
 function waitForOpen(channel: RTCDataChannel, pc: RTCPeerConnection, timeoutMs: number): Promise<void> {
   return new Promise((resolve, reject) => {
     if (channel.readyState === 'open') return resolve();
-    const fail = (): void => { clearTimeout(timer); reject(new ShellError('UNREACHABLE', "Couldn't connect directly. Some networks block direct connections.")); };
+    const fail = (): void => { clearTimeout(timer); reject(new ShellError('UNREACHABLE', "Can't reach your Pi from this network.")); };
     const timer = setTimeout(fail, timeoutMs);
     channel.addEventListener('open', () => { clearTimeout(timer); resolve(); });
     pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') fail(); });

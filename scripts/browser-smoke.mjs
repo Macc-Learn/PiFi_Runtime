@@ -135,6 +135,34 @@ try {
   await page.getByText(/tried to navigate away/).waitFor({ timeout: 10_000 });
   step('navigation inside the frame destroyed it (navigation guard)');
 
+  // 5. Rename the Pi (stays in this browser)
+  const deviceId = daemon.identity.deviceId;
+  await page.goto(`http://127.0.0.1:${shellPort}/#/pi/${deviceId}`);
+  await page.getByText('Online · Direct connection').waitFor({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.fill('#pi-name', 'Home NAS');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('heading', { name: 'Home NAS' }).waitFor();
+  step('renamed the Pi to "Home NAS"');
+
+  // 6. Scanning a new code for a Pi this phone already knows: "Open it" or "Pair again"
+  const oldPhoneId = daemon.paired.list()[0].phoneId;
+  const code2 = daemon.pairing.create(300);
+  await page.goto(`http://127.0.0.1:${shellPort}/pair/#id=${deviceId}&s=${code2.secret}`);
+  await page.getByText('This phone is already paired with').waitFor();
+  await page.getByRole('button', { name: 'Open it' }).waitFor();
+  await page.screenshot({ path: path.join(shotDir, '5-already-paired.png') });
+  await page.getByRole('button', { name: 'Pair again' }).click();
+  if ((await page.inputValue('#nickname')) !== 'Home NAS') throw new Error('nickname not carried over');
+  await page.getByRole('button', { name: 'Pair' }).click();
+  await page.waitForURL(/#\/pi\/[a-z2-7]{52}$/, { timeout: 30_000 });
+  await page.getByRole('heading', { name: 'Home NAS' }).waitFor();
+  await page.getByText('Online · Direct connection').waitFor({ timeout: 30_000 });
+  for (let i = 0; i < 100 && daemon.paired.list().some((p) => p.phoneId === oldPhoneId); i++) await new Promise((r) => setTimeout(r, 100));
+  if (daemon.paired.size !== 1 || daemon.paired.list()[0].phoneId === oldPhoneId) throw new Error(`old key still on the Pi: ${JSON.stringify(daemon.paired.list().map((p) => p.phoneId.slice(0, 8)))}`);
+  step('paired again: new key, nickname kept, old key revoked on the Pi automatically');
+  await page.screenshot({ path: path.join(shotDir, '6-dashboard-renamed.png') });
+
   if (consoleErrors.length) console.log('console errors (CSP or otherwise):\n  ' + consoleErrors.join('\n  '));
   console.log(`BROWSER SMOKE TEST PASSED. Screenshots in ${shotDir}`);
 } catch (err) {
