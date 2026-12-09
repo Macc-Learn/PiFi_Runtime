@@ -215,6 +215,22 @@ An app's dependencies must be resolvable from its own folder. In dev, apps
 under `./pifi-data` inside this repo find the repo's `node_modules`; on a Pi,
 run `npm install` inside the app folder (e.g. `npm install /path/to/pifi/packages/sdk`).
 
+## Libraries for third-party apps
+
+Apps live in their own repos (for example
+[PiFi-Notes](https://github.com/Macc-Learn/PiFi-Notes)) and install the libraries
+from a GitHub release of this repo:
+
+```json
+"dependencies":    { "@pifi/sdk":    "https://github.com/Macc-Learn/PiFi_Runtime/releases/download/libs-v0.3.0/pifi-sdk-0.3.0.tgz" },
+"devDependencies": { "@pifi/client": "https://github.com/Macc-Learn/PiFi_Runtime/releases/download/libs-v0.3.0/pifi-client-0.3.0.tgz" }
+```
+
+To cut a release: `npm run build && npm run pack:libs -- libs-v<version>`, then
+attach the three `.tgz` files (protocol, sdk, client) to a GitHub release with
+that tag. Each app gets a private data folder in `PIFI_DATA_DIR`
+(see [docs/MANIFEST.md](docs/MANIFEST.md)).
+
 ## Running on a Raspberry Pi
 
 ```bash
