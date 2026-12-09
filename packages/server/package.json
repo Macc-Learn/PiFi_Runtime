@@ -25,7 +25,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@pifi/protocol": "0.1.0",
+    "@pifi/protocol": "0.3.0",
     "ws": "8.23.0",
     "zod": "3.25.76"
   }

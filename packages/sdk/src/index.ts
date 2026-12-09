@@ -17,7 +17,7 @@
 import WebSocket from 'ws';
 import { encode, parsePiMessage, PROTOCOL_VERSION, STREAMS_CAPABILITY, decodeChunk, encodeChunk, WIRE } from '@pifi/protocol';
 
-export const SDK_VERSION = '0.2.0';
+export const SDK_VERSION = '0.3.0';
 
 export interface RequestContext {
   /** Opaque id of the phone session that sent the request; pass it to openStream() to stream back. */
@@ -46,6 +46,8 @@ export interface CreateAppOptions {
   name?: string;
   token?: string;
   connectTimeoutMs?: number;
+  /** Defaults to env PIFI_DATA_DIR. */
+  dataDir?: string;
 }
 
 export interface PifiApp {
@@ -61,6 +63,12 @@ export interface PifiApp {
   emit(name: string, data?: unknown): void;
   log(level: 'debug' | 'info' | 'warn' | 'error', message: string): void;
   start(): Promise<void>;
+  /**
+   * A private folder for this app's data (PIFI_DATA_DIR), kept by PiFi outside the
+   * app's code folder: `${PIFI_HOME}/app-data/<name>`, mode 0700. Never write into
+   * the app's own folder: it is covered by the integrity hash.
+   */
+  readonly dataDir: string;
 }
 
 /** Above this many queued bytes, write() waits (same number the data channel uses). */
@@ -153,6 +161,7 @@ export function createApp(options: CreateAppOptions = {}): PifiApp {
   const name = options.name ?? process.env.PIFI_APP_NAME;
   const token = options.token ?? process.env.PIFI_APP_TOKEN;
   const connectTimeoutMs = options.connectTimeoutMs ?? 5000;
+  const dataDir = options.dataDir ?? process.env.PIFI_DATA_DIR ?? '';
 
   if (!url || !name || !token) {
     throw new Error('PIFI_URL, PIFI_APP_NAME and PIFI_APP_TOKEN must be set (are you running under PiFi?)');
@@ -317,5 +326,6 @@ export function createApp(options: CreateAppOptions = {}): PifiApp {
     emit: (eventName, data) => send({ v: PROTOCOL_VERSION, type: 'event', payload: { name: eventName, data } }),
     log: (level, message) => send({ v: PROTOCOL_VERSION, type: 'log', payload: { level, message } }),
     start,
+    dataDir,
   };
 }

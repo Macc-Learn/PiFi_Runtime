@@ -122,13 +122,17 @@ export async function loadRegistry(home: string, opts: { dev?: boolean } = {}): 
   return { entries, errors };
 }
 
-/** Recursively list files under `dir` as POSIX-style relative paths, skipping node_modules. */
+/**
+ * Recursively list files under `dir` as POSIX-style relative paths, skipping
+ * node_modules (installed dependencies) and .git (present when an app is
+ * installed with `git clone`; it changes on every fetch).
+ */
 async function listFiles(dir: string, rel = ''): Promise<string[]> {
   const result: string[] = [];
   for (const dirent of await readdir(path.join(dir, rel), { withFileTypes: true })) {
     const relPath = rel ? `${rel}/${dirent.name}` : dirent.name;
     if (dirent.isDirectory()) {
-      if (dirent.name === 'node_modules') continue; // Phase 1 limitation, see docs/MANIFEST.md
+      if (dirent.name === 'node_modules' || dirent.name === '.git') continue; // see docs/MANIFEST.md
       result.push(...(await listFiles(dir, relPath)));
     } else if (relPath !== 'pifi.json') {
       result.push(relPath); // regular files and symlinks
@@ -140,7 +144,7 @@ async function listFiles(dir: string, rel = ''): Promise<string[]> {
 /**
  * sha256 over the app folder: for each file (sorted by relative path) feed
  * `path + "\0" + bytes`. The manifest itself is excluded because it contains the
- * hash. Symlinks are hashed by their target text and never followed, so a link
+ * hash, and so are node_modules/ and .git/ folders. Symlinks are hashed by their target text and never followed, so a link
  * can't smuggle in content from outside the folder unnoticed.
  */
 export async function hashDirectory(dir: string): Promise<string> {

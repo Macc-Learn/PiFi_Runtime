@@ -167,3 +167,40 @@ test('manifest: frontend must be https (localhost only in dev); displayName max 
   assert.deepEqual(dev.entries.map((e) => e.manifest.name).sort(), ['local', 'secure']);
   await rm(home, { recursive: true, force: true });
 });
+
+test('each app gets a private data folder (PIFI_DATA_DIR) outside its code folder', async () => {
+  const { stat } = await import('node:fs/promises');
+  const t = await startDaemon({ apps: ['echo'] });
+  try {
+    await t.daemon.manager.start('echo');
+    const dir = path.join(t.home, 'app-data', 'echo');
+    const st = await stat(dir);
+    assert.ok(st.isDirectory());
+    if (process.platform !== 'win32') assert.equal(st.mode & 0o777, 0o700);
+    // The echo process sees it in its environment (read via /proc on Linux).
+    const pid = t.daemon.manager.records.get('echo')!.pid!;
+    if (process.platform === 'linux') {
+      const { readFile } = await import('node:fs/promises');
+      const env = (await readFile(`/proc/${pid}/environ`, 'utf8')).split('\0');
+      assert.ok(env.includes(`PIFI_DATA_DIR=${dir}`));
+    }
+  } finally {
+    await t.cleanup();
+  }
+});
+
+test('the integrity hash ignores .git and node_modules', async () => {
+  const { hashDirectory } = await import('../src/registry.js');
+  const home = await makeHome();
+  const dir = path.join(home, 'app');
+  await mkdir(path.join(dir, '.git'), { recursive: true });
+  await writeFile(path.join(dir, 'index.js'), 'code');
+  const before = await hashDirectory(dir);
+  await writeFile(path.join(dir, '.git', 'HEAD'), 'ref: refs/heads/main');
+  await mkdir(path.join(dir, 'node_modules', 'x'), { recursive: true });
+  await writeFile(path.join(dir, 'node_modules', 'x', 'i.js'), 'dep');
+  assert.equal(await hashDirectory(dir), before);
+  await writeFile(path.join(dir, 'index.js'), 'changed');
+  assert.notEqual(await hashDirectory(dir), before);
+  await rm(home, { recursive: true, force: true });
+});

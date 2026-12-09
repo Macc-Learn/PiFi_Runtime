@@ -1,6 +1,6 @@
 {
   "name": "@pifi/protocol",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Message types and validation shared by PiFi and its SDK",
   "type": "module",
   "license": "MIT",
@@ -21,5 +21,12 @@
   },
   "scripts": {
     "test": "node --test \"dist/test/*.test.js\""
+  },
+  "files": [
+    "dist/src"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Macc-Learn/PiFi_Runtime.git"
   }
 }

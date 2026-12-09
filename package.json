@@ -20,7 +20,8 @@
     "signal-testclient": "node packages/signal-testclient/dist/src/testclient.js",
     "build:shell": "npm run -s build -w @pifi/shell && node examples/echo-app/frontend/build.mjs packages/shell/dist/examples/echo",
     "typecheck:shell": "tsc -p packages/shell/tsconfig.json",
-    "smoke:browser": "node scripts/browser-smoke.mjs"
+    "smoke:browser": "node scripts/browser-smoke.mjs",
+    "pack:libs": "node scripts/pack-libs.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

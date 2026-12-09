@@ -1,6 +1,6 @@
 {
   "name": "@pifi/sdk",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Tiny helper for writing PiFi apps in Node.js",
   "type": "module",
   "license": "MIT",
@@ -13,7 +13,15 @@
     }
   },
   "dependencies": {
-    "@pifi/protocol": "0.1.0",
+    "@pifi/protocol": "0.3.0",
     "ws": "8.23.0"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Macc-Learn/PiFi_Runtime.git"
   }
 }

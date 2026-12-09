@@ -14,7 +14,7 @@
     "test": "node --test --test-concurrency=1 \"dist/test/*.test.js\""
   },
   "dependencies": {
-    "@pifi/protocol": "0.1.0",
+    "@pifi/protocol": "0.3.0",
     "@pifi/shell": "0.1.0",
     "node-datachannel": "0.33.6",
     "ws": "8.23.0"

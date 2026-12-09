@@ -8,7 +8,7 @@
  * and still alive.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { createWriteStream, mkdirSync } from 'node:fs';
+import { chmodSync, createWriteStream, mkdirSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
@@ -203,7 +203,17 @@ export class AppManager extends EventEmitter {
       this.usedPorts.add(port);
     }
 
-    // 4. Fresh token: 32 random bytes, valid only for this process.
+    // 4. The app's own data folder, OUTSIDE its code folder (the code folder is hashed,
+    //    so data written there would fail the integrity check on the next start).
+    const dataDir = path.join(this.config.home, 'app-data', rec.name);
+    try {
+      mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+      chmodSync(dataDir, 0o700);
+    } catch (err) {
+      return this.fail(rec, 'SPAWN_FAILED', `could not create data folder: ${err instanceof Error ? err.message : err}`);
+    }
+
+    // 5. Fresh token: 32 random bytes, valid only for this process.
     const token = randomBytes(32).toString('hex');
 
     // 5. Spawn. shell:false + args array means no shell ever sees these strings.
@@ -215,6 +225,7 @@ export class AppManager extends EventEmitter {
       PIFI_URL: this.appUrl,
       PIFI_APP_NAME: rec.name,
       PIFI_APP_TOKEN: token,
+      PIFI_DATA_DIR: dataDir,
     };
     if (process.platform === 'win32' && process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot; // Windows won't run Node without it
     if (port !== undefined) env.PORT = String(port);

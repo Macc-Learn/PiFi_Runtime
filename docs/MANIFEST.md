@@ -48,15 +48,24 @@ rest still load (the error is logged and shown by `pifi reload`).
 
 ## Environment the app receives
 
-Only: `PATH`, `NODE_ENV`, `PIFI_URL`, `PIFI_APP_NAME`, `PIFI_APP_TOKEN`, `PORT`
-(if `needsPort`), and whatever is in the manifest's `env`.
+Only: `PATH`, `NODE_ENV`, `PIFI_URL`, `PIFI_APP_NAME`, `PIFI_APP_TOKEN`,
+`PIFI_DATA_DIR`, `PORT` (if `needsPort`), and whatever is in the manifest's `env`.
+
+## Where an app keeps its data
+
+`PIFI_DATA_DIR` is a private folder for the app, created by PiFi:
+`${PIFI_HOME}/app-data/<name>/`, mode `0700`, kept across restarts and updates
+(`app.dataDir` in `@pifi/sdk`). **Never write into the app's own folder**: it is
+covered by the integrity hash, so new files there make the next start fail
+with "hash mismatch".
 
 ## Integrity hash
 
 `pifi hash <app>` prints the value to paste into `hash`.
 
 Algorithm: take every file under the app folder, **excluding** `pifi.json` and
-any `node_modules` directory; sort by relative POSIX path; feed
+any `node_modules` or `.git` directory (so an app installed with `git clone`
+can be hashed); sort by relative POSIX path; feed
 `path + "\0" + file bytes` into SHA-256 for each; format as `sha256-<hex>`.
 Symbolic links are hashed by their target text and never followed.
 
