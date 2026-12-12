@@ -42,7 +42,7 @@ interface StreamState {
   pending?: { req: AppOpenRequest; timer: NodeJS.Timeout };
 }
 
-const CONTROL_OPS = new Set(['status', 'apps.list', 'apps.start', 'apps.stop', 'apps.restart', 'phones.list', 'phones.revoke']);
+const CONTROL_OPS = new Set(['status', 'apps.list', 'apps.icon', 'apps.start', 'apps.stop', 'apps.restart', 'phones.list', 'phones.revoke']);
 
 function wireError(err: unknown): WireError {
   if (err instanceof PifiError) {
@@ -239,7 +239,10 @@ export class WireSession {
       case 'apps.list':
         return m.list().map((a) => ({
           name: a.name, version: a.version, description: a.description, displayName: a.displayName, state: a.state, frontend: a.frontend,
+          hasIcon: a.icon !== undefined,
         }));
+      case 'apps.icon':
+        return m.icon(appName());
       case 'apps.start':
         return { state: (await m.start(appName())).state };
       case 'apps.stop':

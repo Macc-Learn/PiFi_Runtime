@@ -22,6 +22,7 @@ import type { Logger } from './logger.js';
 import { allocatePort } from './ports.js';
 import { hashDirectory, type RegistryEntry } from './registry.js';
 import { readRssMB, type MemoryReader, type MemoryInfo } from './resources.js';
+import { loadAppIcon, type AppIconData } from './appIcon.js';
 import { deferred, newRecord, substitutePort, toInfo, type AppInfo, type AppRecord } from './appRecord.js';
 import type { Desired, PidStore } from './state.js';
 
@@ -99,6 +100,12 @@ export class AppManager extends EventEmitter {
 
   list(): AppInfo[] {
     return [...this.records.values()].map((r) => toInfo(r)).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Read and validate an app's icon file (see appIcon.ts). */
+  async icon(name: string): Promise<AppIconData> {
+    const rec = this.mustGet(name);
+    return loadAppIcon(rec.dir, rec.manifest.icon);
   }
 
   info(name: string): AppInfo {

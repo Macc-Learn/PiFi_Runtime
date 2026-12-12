@@ -116,7 +116,8 @@ Binary frames carry stream data: `[u32 big-endian sid][chunk]`, chunk ≤ 16 KiB
 | op | payload | result |
 |---|---|---|
 | `status` | | `{deviceId, deviceName, version, memoryAvailableMB, runningApps}` |
-| `apps.list` | | `[{name, version, description, displayName, state, frontend}]` |
+| `apps.list` | | `[{name, version, description, displayName, state, frontend, hasIcon}]` |
+| `apps.icon` | `{name}` | `{mime: "image/png" \| "image/svg+xml", data}`, `data` is base64, at most 32 KiB raw. Errors: `NOT_FOUND` (no icon / file missing), `BAD_REQUEST` (invalid file). |
 | `apps.start` / `apps.stop` / `apps.restart` | `{name}` | `{state}` |
 | `phones.list` | | `[{phoneId, label, createdAt, lastSeenAt, connected, current}]` |
 | `phones.revoke` | `{phoneId}` | `{}` (revoking yourself: reply first, then the session closes) |

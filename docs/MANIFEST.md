@@ -40,6 +40,7 @@ manifest; the directory is **not** a manifest field.
 | `env` | no | `{}` | Extra environment variables (string → string). `PIFI_*` can't be overridden. |
 | `frontend` | no | | The app's own web page, opened by the shell in a sandboxed frame. Must be `https:`; `http://localhost` / `http://127.0.0.1` only with `PIFI_DEV=1`. See [app-frontends.md](app-frontends.md). |
 | `displayName` | no | | Name shown on phones, up to 40 characters (defaults to `name`). |
+| `icon` | no | | Relative path to a small `.png` or `.svg` file inside the app folder (for example `icon.png`), shown on the app's tile. Max 32 KiB. The Pi checks the path stays in the folder and that the file really is a PNG or a plain SVG (no scripts, no external links), then sends it to the phone over the direct connection. An invalid icon is ignored by the Shell, which shows a default tile. |
 | `hash` | outside `--dev` | | See below. |
 
 Unknown fields are **rejected**, so a typo like `autostrat` is an error rather

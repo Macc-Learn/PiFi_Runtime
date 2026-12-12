@@ -38,3 +38,7 @@ label { display: block; margin: 12px 0 6px; color: var(--muted); }
 .appframe { flex: 1; width: 100%; border: 0; background: #fff; }
 .appview { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 a.card { color: var(--text); text-decoration: none; }
+
+.app-head { display: flex; align-items: center; gap: 12px; }
+.app-icon { width: 44px; height: 44px; border-radius: 10px; flex: none; object-fit: cover; }
+.app-icon-default { display: inline-flex; align-items: center; justify-content: center; background: var(--line); color: var(--text); font-weight: 600; font-size: 1.2rem; }

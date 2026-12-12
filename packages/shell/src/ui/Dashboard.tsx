@@ -1,16 +1,23 @@
 /** Dashboard for one Pi (Phase 3 §9.2 screen 2). */
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { ConnStatus, ConnectionManager } from '../core/connection.js';
 import { piDisplayName, rememberDeviceName, renamePi, retireOldKey, type PiRecord, type ShellStore } from '../core/store.js';
 import { messageFor } from './messages.js';
 
-interface AppItem { name: string; displayName?: string; description?: string; state: string; frontend?: string }
+interface AppItem { name: string; displayName?: string; description?: string; state: string; frontend?: string; hasIcon?: boolean }
+interface IconReply { mime: 'image/png' | 'image/svg+xml'; data: string }
 interface Phone { phoneId: string; label: string; lastSeenAt: number; connected: boolean; current?: boolean }
 
 export function useConn(conn: ConnectionManager): ConnStatus {
   const [s, setS] = useState(conn.state);
   useEffect(() => conn.onStatus(setS), [conn]);
   return s;
+}
+
+/** An app's tile: its icon if it has one, otherwise a coloured square with the first letter. */
+function AppTile(props: { name: string; icon?: string }): preact.JSX.Element {
+  if (props.icon) return <img class="app-icon" src={props.icon} alt="" width={44} height={44} />;
+  return <span class="app-icon app-icon-default" aria-hidden="true">{props.name.slice(0, 1).toUpperCase()}</span>;
 }
 
 export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; store: ShellStore; onChanged: () => void; onForget: () => void }): preact.JSX.Element {
@@ -23,6 +30,27 @@ export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; store:
   const [name, setName] = useState<string>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState<string>();
+  /** Icons by app name, as data: URLs built in memory. A missing entry means "use the default tile". */
+  const [icons, setIcons] = useState<Record<string, string>>({});
+  /** Apps whose icon was already requested, so a refresh never asks twice. A ref, so it doesn't re-trigger refresh. */
+  const iconsAsked = useRef(new Set<string>());
+
+  /** Ask the Pi for each icon once. Any failure just leaves the default tile in place. */
+  const loadIcons = useCallback(async (list: AppItem[]) => {
+    for (const a of list) {
+      if (!a.hasIcon || iconsAsked.current.has(a.name)) continue;
+      iconsAsked.current.add(a.name);
+      try {
+        const reply = (await conn.request('apps.icon', { name: a.name })) as IconReply;
+        // Only these two types are ever shown, and only as an <img>; never inlined into the page.
+        if (reply.mime !== 'image/png' && reply.mime !== 'image/svg+xml') continue;
+        const url = `data:${reply.mime};base64,${reply.data}`;
+        setIcons((prev) => ({ ...prev, [a.name]: url }));
+      } catch {
+        // keep the default tile
+      }
+    }
+  }, [conn]);
 
   const refresh = useCallback(async () => {
     try {
@@ -31,6 +59,7 @@ export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; store:
       setName(reported);
       if (reported && reported !== props.pi.deviceName) { await rememberDeviceName(store, props.pi.deviceId, reported); props.onChanged(); }
       setApps(a as AppItem[]);
+      void loadIcons(a as AppItem[]);
       setPhones(p as Phone[]);
       setError(undefined);
     } catch (e) {
@@ -92,7 +121,10 @@ export function Dashboard(props: { pi: PiRecord; conn: ConnectionManager; store:
       {apps.map((a) => (
         <div class="card" key={a.name}>
           <div class="row">
-            <span><strong>{a.displayName ?? a.name}</strong><br /><span class="muted">{a.state}{a.description ? ` · ${a.description}` : ''}</span></span>
+            <span class="app-head">
+              <AppTile name={a.displayName ?? a.name} icon={icons[a.name]} />
+              <span><strong>{a.displayName ?? a.name}</strong><br /><span class="muted">{a.state}{a.description ? ` · ${a.description}` : ''}</span></span>
+            </span>
             <span class="actions">
               {a.frontend
                 ? <a class="button primary" href={`#/app/${a.name}`} aria-disabled={a.state !== 'running'}>Open</a>

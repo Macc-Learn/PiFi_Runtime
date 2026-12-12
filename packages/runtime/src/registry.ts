@@ -12,6 +12,7 @@ import { readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import { APP_NAME_REGEX } from '@pifi/protocol';
+import { iconPathProblem } from './appIcon.js';
 
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -38,6 +39,14 @@ export const ManifestSchema = z
     /** The app's static web page. https: only (http://localhost / 127.0.0.1 allowed in dev). */
     frontend: z.string().url().max(500).optional(),
     displayName: z.string().min(1).max(40).optional(),
+    /** A small .png or .svg inside the app folder (relative path), sent to phones over the direct connection. */
+    icon: z
+      .string()
+      .superRefine((value, ctx) => {
+        const problem = iconPathProblem(value);
+        if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+      })
+      .optional(),
     hash: z
       .string()
       .regex(/^sha256-[0-9a-f]{64}$/, 'must look like sha256-<64 hex chars>')

@@ -100,6 +100,8 @@ export interface AppInfo {
   version: string;
   description?: string;
   displayName?: string;
+  /** Relative path of the icon file inside the app folder, if the manifest names one. */
+  icon?: string;
   /** The app's own static web page (shown inside the shell's sandboxed frame). */
   frontend?: string;
   state: AppState;
@@ -118,6 +120,7 @@ export function toInfo(rec: AppRecord, now = Date.now()): AppInfo {
     version: rec.manifest.version,
     description: rec.manifest.description,
     displayName: rec.manifest.displayName,
+    icon: rec.manifest.icon,
     frontend: rec.manifest.frontend,
     state: rec.state,
     pid: rec.pid,
