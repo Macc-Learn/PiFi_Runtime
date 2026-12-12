@@ -218,7 +218,7 @@ run `npm install` inside the app folder (e.g. `npm install /path/to/pifi/package
 ## Libraries for third-party apps
 
 Apps live in their own repos (for example
-[PiFi-Notes](https://github.com/Macc-Learn/PiFi-Notes)) and install the libraries
+[Pifi_NotesApp](https://github.com/Macc-Learn/Pifi_NotesApp)) and install the libraries
 from a GitHub release of this repo:
 
 ```json
