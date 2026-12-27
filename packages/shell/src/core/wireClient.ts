@@ -105,10 +105,11 @@ export class WireClient {
     let endCb: (() => void) | undefined;
     let abortCb: ((r: string) => void) | undefined;
     let remoteEnded = false;
+    let sentEnd = false;
     let abortReason: string | undefined;
     const entry: StreamEntry = {
       data: (c) => (dataCb ? dataCb(c) : entry.early.push(c)),
-      end: () => { remoteEnded = true; endCb?.(); },
+      end: () => { remoteEnded = true; if (sentEnd) this.streams.delete(sid); endCb?.(); },
       abort: (r) => { abortReason = r; abortCb?.(r); },
       early: [],
     };
@@ -118,24 +119,46 @@ export class WireClient {
       this.sendFrame({ t: 's.open', sid, app, op, ...(meta !== undefined ? { meta } : {}) });
     });
     let ended = false;
+    // Writes and the final s.end go out strictly one after another. While the channel is
+    // backed up they wait here, and nothing may overtake them: the Pi would see an early
+    // end, or bytes in the wrong order.
+    let queue: Promise<void> = Promise.resolve();
+    const send = async (chunk: Uint8Array): Promise<void> => {
+      for (let o = 0; o < chunk.length; o += WIRE.MAX_CHUNK_BYTES) {
+        // Backpressure: wait for the channel to drain below the high-water mark (or close).
+        while (this.isOpen && this.channel.bufferedAmount > WIRE.BUFFER_HIGH) {
+          await new Promise<void>((resolve) => {
+            const done = (): void => {
+              this.channel.removeEventListener('bufferedamountlow', done);
+              this.channel.removeEventListener('close', done);
+              resolve();
+            };
+            this.channel.addEventListener('bufferedamountlow', done);
+            this.channel.addEventListener('close', done);
+          });
+        }
+        if (!this.isOpen) throw new ShellError('DISCONNECTED');
+        if (!this.streams.has(sid)) throw new RequestError('ABORTED', 'stream aborted');
+        this.channel.send(encodeChunk(sid, chunk.subarray(o, o + WIRE.MAX_CHUNK_BYTES)).slice().buffer as ArrayBuffer);
+      }
+    };
     return {
       sid,
-      write: async (chunk) => {
-        if (ended) throw new Error('stream ended');
-        for (let o = 0; o < chunk.length; o += WIRE.MAX_CHUNK_BYTES) {
-          if (!this.isOpen) throw new ShellError('DISCONNECTED');
-          if (!this.streams.has(sid)) throw new RequestError('ABORTED', 'stream aborted');
-          // Backpressure: wait for the channel to drain below the high-water mark.
-          while (this.channel.bufferedAmount > WIRE.BUFFER_HIGH) {
-            await new Promise<void>((r) => this.channel.addEventListener('bufferedamountlow', () => r(), { once: true }));
-          }
-          this.channel.send(encodeChunk(sid, chunk.subarray(o, o + WIRE.MAX_CHUNK_BYTES)).slice().buffer as ArrayBuffer);
-        }
+      write: (chunk) => {
+        if (ended) return Promise.reject(new Error('stream ended'));
+        const sent = queue.then(() => send(chunk));
+        queue = sent.catch(() => undefined); // the caller sees the error; the queue moves on
+        return sent;
       },
       end: () => {
         if (ended) return;
         ended = true;
-        this.sendFrame({ t: 's.end', sid });
+        void queue.then(() => {
+          if (!this.streams.has(sid)) return; // aborted meanwhile
+          sentEnd = true;
+          this.sendFrame({ t: 's.end', sid });
+          if (remoteEnded) this.streams.delete(sid); // both sides are done
+        });
       },
       abort: (reason) => {
         this.streams.delete(sid);
