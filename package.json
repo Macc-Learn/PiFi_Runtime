@@ -14,15 +14,13 @@
   "scripts": {
     "build": "tsc -b && npm run -s build:status -w @pifi/server",
     "typecheck": "tsc -b",
-    "test": "npm run -s build && node --test --test-concurrency=1 \"packages/*/dist/test/*.test.js\" && node --test \"apps/*/test/*.test.mjs\" && npm run -s test -w @pifi/shell",
-    "files:install": "node scripts/install-files.mjs",
+    "test": "npm run -s build && node --test --test-concurrency=1 \"packages/*/dist/test/*.test.js\" && npm run -s test -w @pifi/shell",
     "demo:register": "node scripts/register-echo.mjs",
     "signal-server": "node packages/server/dist/src/index.js",
     "signal-testclient": "node packages/signal-testclient/dist/src/testclient.js",
-    "build:shell": "npm run -s build -w @pifi/shell && node examples/echo-app/frontend/build.mjs packages/shell/dist/examples/echo && node apps/files/frontend/build.mjs packages/shell/dist/apps/files",
+    "build:shell": "npm run -s build -w @pifi/shell && node examples/echo-app/frontend/build.mjs packages/shell/dist/examples/echo",
     "typecheck:shell": "tsc -p packages/shell/tsconfig.json",
     "smoke:browser": "node scripts/browser-smoke.mjs",
-    "smoke:files": "node scripts/files-smoke.mjs",
     "pack:libs": "node scripts/pack-libs.mjs"
   },
   "devDependencies": {
