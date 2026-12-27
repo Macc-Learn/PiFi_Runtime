@@ -1,7 +1,7 @@
 # Publishing the shell on GitHub Pages
 
 The workflow `.github/workflows/pages.yml` builds `packages/shell` plus the echo
-example front-end on every push to `main` and publishes them to GitHub Pages.
+example and files app front-ends on every push to `main` and publishes them to GitHub Pages.
 
 ## One-time setup
 
@@ -15,7 +15,8 @@ example front-end on every push to `main` and publishes them to GitHub Pages.
 
 The site appears at `https://<owner>.github.io/<repo>/`, for this repo
 `https://macc-learn.github.io/PiFi_Runtime/`. The echo front-end is at
-`…/PiFi_Runtime/examples/echo/`, which is what `examples/echo-app/pifi.json` points to.
+`…/PiFi_Runtime/examples/echo/`, which is what `examples/echo-app/pifi.json` points to, and the files app's
+at `…/PiFi_Runtime/apps/files/`.
 
 ## Base path
 

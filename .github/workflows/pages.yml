@@ -1,4 +1,4 @@
-# Builds the PiFi shell (and the echo example's front-end) and publishes them to GitHub Pages.
+# Builds the PiFi shell (and the echo and files front-ends) and publishes them to GitHub Pages.
 #
 # One-time setup (see docs/deploy-shell-pages.md):
 #   Settings -> Pages -> Source: "GitHub Actions"
@@ -40,7 +40,7 @@ jobs:
           esac
       - run: npm ci
       - run: npm run build
-      - name: Build shell + echo front-end
+      - name: Build shell + app front-ends
         env:
           VITE_SIGNAL_URL: ${{ vars.PIFI_SIGNAL_URL }}
           VITE_ICE_SERVERS: ${{ vars.PIFI_ICE_SERVERS || '["stun:stun.l.google.com:19302"]' }}

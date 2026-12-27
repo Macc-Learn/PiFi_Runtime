@@ -11,4 +11,5 @@ admin.token
 *.log
 dist-core/
 examples/echo-app/frontend/dist/
+apps/files/frontend/dist/
 fake-phone.json

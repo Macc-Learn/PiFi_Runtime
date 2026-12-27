@@ -2,7 +2,7 @@
 
 PiFi is an app runtime for your Raspberry Pi: a self-hosted app platform you can reach from your phone, without opening any router ports.
 Think of it as a building manager for your Pi's apps. It starts them, watches them, restarts them if they crash, stops them cleanly, and lets nothing reach them except through PiFi. Apps are separate processes in any language, and they talk to PiFi over a localhost-only WebSocket.
-Your Pi dials out to a small signaling server, and your phone connects to it directly over WebRTC. The first planned app is a NAS-style file store.
+Your Pi dials out to a small signaling server, and your phone connects to it directly over WebRTC. The [files app](apps/files/README.md) turns the Pi into a small NAS.
 
 > **Experimental, not security-audited.** See [SECURITY.md](SECURITY.md).
 
@@ -23,8 +23,7 @@ Known limitation: there is no TURN relay yet. On networks that block direct
 connections (some mobile carriers, corporate or school networks) the phone shows
 "Can't reach your Pi from this network." See [docs/shell.md](docs/shell.md#known-limitation-no-relay-turn).
 
-Not built yet: TURN relay, roles/permissions, an app lock, the files app (it will
-be its own repo), a custom domain, Wi-Fi provisioning.
+Not built yet: TURN relay, roles/permissions, an app lock, a custom domain, Wi-Fi provisioning.
 
 Docs: [ARCHITECTURE](docs/ARCHITECTURE.md) (how the code works) ·
 [MANIFEST](docs/MANIFEST.md) · [signaling](docs/signaling.md) ·
@@ -197,6 +196,16 @@ Outside dev mode every manifest needs a `hash`:
 pifi hash echo        # prints sha256-...; paste it into registered-apps/echo/pifi.json as "hash"
 ```
 
+## The files app
+
+```bash
+npm run files:install      # copies apps/files into ${PIFI_HOME}/registered-apps/files, with its hash
+pifi reload && pifi start files
+```
+
+See [apps/files/README.md](apps/files/README.md) for its settings and commands.
+`npm run smoke:files` tests it in headless Chromium.
+
 ## Writing an app
 
 With the SDK (Node):
@@ -254,6 +263,7 @@ packages/server            the signaling server (+ Dockerfile)
 packages/signal-testclient fake phone CLI (runs the shell core in Node) + end-to-end tests
 packages/shell             the phone web app (Vite + Preact), GitHub Pages workflow in .github/
 packages/client            @pifi/client, for app pages inside the shell
+apps/files                 the files app (browse, send, receive, manage files)
 examples/echo-app   happy-path demo
 examples/test-fixtures/   deliberately misbehaving apps used by the tests
 docs/               ARCHITECTURE.md, MANIFEST.md
